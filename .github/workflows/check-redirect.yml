@@ -11,35 +11,34 @@ permissions: {}
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 5
     steps:
-      - name: Verify both old addresses directly on the OVH hosting
+      - name: Check OVH origin, public addresses and destination
         shell: bash
         run: |
           set -uo pipefail
-          origin=54.36.91.62
           destination=https://www.bigk-coaching.com/
-          check() {
-            local host=$1 path=$2 port=$3 scheme=$4 response
-            response=$(curl --silent --show-error --output /dev/null \
-              --max-time 8 --resolve "$host:$port:$origin" \
-              --write-out '%{http_code} %{redirect_url}' "$scheme://$host$path") || return 1
-            printf '%s://%s%s => %s\n' "$scheme" "$host" "$path" "$response"
-            [[ "$response" == "301 $destination" ]]
-          }
-          for attempt in {1..70}; do
-            ready=true
+          origin=54.36.91.62
+          status=0
+          for route in origin public; do
             for host in bigkcoaching.com www.bigkcoaching.com; do
-              for path in / /password; do
-                check "$host" "$path" 80 http || ready=false
+              for scheme in http https; do
+                port=80
+                [[ "$scheme" == https ]] && port=443
+                options=()
+                [[ "$route" == origin ]] && options+=(--resolve "$host:$port:$origin")
+                for path in / /password; do
+                  url="$scheme://$host$path"
+                  result=$(curl --silent --show-error --max-time 8 "${options[@]}" \
+                    --output /dev/null --write-out '%{http_code} %{redirect_url}' "$url")
+                  printf '%s %s => %s\n' "$route" "$url" "$result"
+                  [[ "$result" == "301 $destination" ]] || status=1
+                done
               done
             done
-            if [[ "$ready" == true ]]; then
-              for host in bigkcoaching.com www.bigkcoaching.com; do
-                check "$host" /password 443 https || echo "::notice::TLS for $host is pending verification."
-              done
-              exit 0
-            fi
-            [[ "$attempt" -lt 70 ]] && sleep 60
           done
-          exit 1
+          result=$(curl --silent --show-error --max-time 15 -o /dev/null \
+            --write-out '%{http_code}' "$destination")
+          echo "Destination $destination => $result"
+          [[ "$result" == 200 ]] || status=1
+          exit "$status"
