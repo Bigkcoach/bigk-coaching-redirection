@@ -19,7 +19,6 @@ if ($rule === false || strpos($rule, 'https://www.bigk-coaching.com/') === false
     throw new RuntimeException('Cannot load the coaching redirect.');
 }
 
-$rule = explode("\n# Only the read-only status endpoint", $rule, 2)[0];
 $marker = '# BEGIN Big K Coaching domain redirect';
 $block = $marker . "\n" . rtrim($rule) . "\n# END Big K Coaching domain redirect\n\n";
 $existed = file_exists($target);
