@@ -20,6 +20,13 @@ jobs:
           set -uo pipefail
           destination=https://www.bigk-coaching.com/
           origin=54.36.91.62
+          diagnostic_host=redirection.bigkcoaching.com
+          diagnostic=$(curl -sS --max-time 8 --resolve "$diagnostic_host:80:$origin" \
+            "http://$diagnostic_host/origin-status.php")
+          case "$diagnostic" in
+            "Redirect installed."*|"Redirect not installed."*|"Cannot verify the redirect file."*|"No existing redirect file."*) echo "$diagnostic" ;;
+            *) echo "No deployment status available" ;;
+          esac
           status=0
           for route in origin public; do
             for host in bigkcoaching.com www.bigkcoaching.com; do
