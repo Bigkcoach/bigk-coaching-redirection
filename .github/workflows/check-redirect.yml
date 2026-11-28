@@ -20,21 +20,6 @@ jobs:
           set -uo pipefail
           destination=https://www.bigk-coaching.com/
           origin=54.36.91.62
-          diagnostic_host=redirection.bigkcoaching.com
-          diagnostic=$(curl -sS --max-time 8 --resolve "$diagnostic_host:80:$origin" \
-            "http://$diagnostic_host/origin-status.php")
-          case "$diagnostic" in
-            "Redirect installed."*|"Redirect not installed."*|"Cannot verify the redirect file."*|"No existing redirect file."*) echo "$diagnostic" ;;
-            *) echo "No deployment status available" ;;
-          esac
-          for diagnostic_url in "http://$diagnostic_host/origin-status.php" "http://$diagnostic_host/README.md" "http://bigkcoaching.com/password" "http://veille.bigkcoaching.com/"; do
-            probe_host=${diagnostic_url#http://}
-            probe_host=${probe_host%%/*}
-            curl -sS --max-time 8 --resolve "$probe_host:80:$origin" -D "$RUNNER_TEMP/headers" \
-              -o "$RUNNER_TEMP/response" --write-out "$diagnostic_url -> %{http_code}\n" "$diagnostic_url"
-            grep -Ei '^(HTTP/|server:|location:|content-type:|x-iplb|x-ovh)' "$RUNNER_TEMP/headers"
-            python3 -c 'import re,sys; from pathlib import Path; t=Path(sys.argv[1]).read_text(errors="replace"); print("Title:", re.findall(r"<title[^>]*>(.{0,150}?)</title>",t,re.I|re.S)[:1]); print("Apache error:",[s[:230] for s in re.findall(r"<p>([^<>]{1,280})</p>",t,re.I) if any(w in s.lower() for w in ("permission","denied","htaccess","forbidden","unavailable","access","disabled","rights"))][:2]); print("Service notice:", [x for x in ("Forbidden","Site not installed","site non installé","403","OVHcloud","Wordfence","Access denied","not found","not available","Orbis","ModSecurity") if x.lower() in t.lower()])' "$RUNNER_TEMP/response"
-          done
           status=0
           for route in origin public; do
             for host in bigkcoaching.com www.bigkcoaching.com; do
