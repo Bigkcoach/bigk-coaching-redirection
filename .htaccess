@@ -1,8 +1,6 @@
 RewriteEngine On
 
-# Let OVHcloud renew HTTPS certificates for the old domain.
-RewriteRule ^\.well-known/acme-challenge/ - [L]
-
-# Every old public URL, including /password, now leads to the coaching homepage.
-RewriteCond %{HTTP_HOST} ^(?:www\.)?bigkcoaching\.com\.?(:[0-9]+)?$ [NC]
+# Old coaching links lead to the current homepage. Allow certificate renewal.
+RewriteCond %{HTTP_HOST} ^(?:www\.)?bigkcoaching\.com\.?(?::[0-9]+)?$ [NC]
+RewriteCond %{REQUEST_URI} !^/\.well-known/acme-challenge/
 RewriteRule ^ https://www.bigk-coaching.com/ [R=301,L]
