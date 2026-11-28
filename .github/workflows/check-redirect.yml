@@ -1,0 +1,45 @@
+name: Check the coaching redirect
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.htaccess'
+      - '.github/workflows/check-redirect.yml'
+
+permissions: {}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - name: Verify both old addresses directly on the OVH hosting
+        shell: bash
+        run: |
+          set -uo pipefail
+          origin=54.36.91.62
+          destination=https://www.bigk-coaching.com/
+          check() {
+            local host=$1 path=$2 port=$3 scheme=$4 response
+            response=$(curl --silent --show-error --output /dev/null \
+              --max-time 8 --resolve "$host:$port:$origin" \
+              --write-out '%{http_code} %{redirect_url}' "$scheme://$host$path") || return 1
+            printf '%s://%s%s => %s\n' "$scheme" "$host" "$path" "$response"
+            [[ "$response" == "301 $destination" ]]
+          }
+          for attempt in {1..70}; do
+            ready=true
+            for host in bigkcoaching.com www.bigkcoaching.com; do
+              for path in / /password; do
+                check "$host" "$path" 80 http || ready=false
+              done
+            done
+            if [[ "$ready" == true ]]; then
+              for host in bigkcoaching.com www.bigkcoaching.com; do
+                check "$host" /password 443 https || echo "::notice::TLS for $host is pending verification."
+              done
+              exit 0
+            fi
+            [[ "$attempt" -lt 70 ]] && sleep 60
+          done
+          exit 1
