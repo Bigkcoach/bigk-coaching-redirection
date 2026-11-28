@@ -16,6 +16,7 @@ jobs:
       - name: Check OVH origin, public addresses and destination
         shell: bash
         run: |
+          set +e
           set -uo pipefail
           destination=https://www.bigk-coaching.com/
           origin=54.36.91.62
