@@ -4,12 +4,3 @@ RewriteEngine On
 RewriteCond %{HTTP_HOST} ^(?:www\.)?bigkcoaching\.com\.?(?::[0-9]+)?$ [NC]
 RewriteCond %{REQUEST_URI} !^/\.well-known/acme-challenge/
 RewriteRule ^ https://www.bigk-coaching.com/ [R=301,L]
-
-# Only the read-only status endpoint on the staging hostname is public here.
-<Files "origin-status.php">
-    <IfModule mod_access_compat.c>
-        Order Deny,Allow
-        Allow from all
-    </IfModule>
-    Require expr "req('Host') == 'redirection.bigkcoaching.com'"
-</Files>
